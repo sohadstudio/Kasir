@@ -264,6 +264,20 @@
                             </button>
                         </div>
                     </div>
+                    <!-- Pilihan Pengambilan / Ekspedisi -->
+                <div class="border-t border-gray-200 pt-3 flex flex-wrap items-center justify-between gap-2">
+                    <label for="deliveryMethodSelect" class="text-xs font-bold text-gray-700 uppercase flex items-center gap-1.5">
+                        <i class="fa-solid fa-truck-fast text-brand"></i> Pengambilan / Ekspedisi
+                    </label>
+                    <select id="deliveryMethodSelect" onchange="updateReceiptHeader()" class="bg-gray-50 border border-gray-300 rounded-lg px-3 py-1.5 text-xs font-extrabold text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand">
+                        <option value="Ambil di Toko">Ambil di Toko</option>
+                        <option value="J&T">J&T</option>
+                        <option value="JNE">JNE</option>
+                        <option value="SiCepat">SiCepat</option>
+                        <option value="AnterAja">AnterAja</option>
+                        <option value="GoSend / GrabExpress">GoSend / GrabExpress</option>
+                    </select>
+                </div>
 
                     <!-- Panel Input Nominal DP -->
                     <div id="panelInputDP" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
@@ -345,6 +359,10 @@
                         <div class="flex items-center justify-between border-t border-b border-black py-0.5 px-1 mt-1 text-[7.5pt] font-extrabold bg-gray-100">
                             <span>NO. INVOICE / NOTA</span>
                             <span id="previewInvoiceNo" class="tracking-wider font-extrabold">SHD-261118-0001</span>
+                        </div>
+                        <div class="flex items-center justify-between border-b border-black py-0.5 px-1 text-[7pt] font-bold bg-gray-50">
+                            <span>PENGAMBILAN</span>
+                            <span id="previewDeliveryMethod">Ambil di Toko</span>
                         </div>
 
                         <table class="table-sohad">
@@ -772,6 +790,25 @@
                 remainingAmount: Math.max(0, grandTotal - rawDP)
             };
         }
+        function getDeliveryMethod() {
+            const el = document.getElementById('deliveryMethodSelect');
+            return el && el.value ? el.value.trim() : 'Ambil di Toko';
+        }
+
+        function setDeliveryMethod(val) {
+            const el = document.getElementById('deliveryMethodSelect');
+            if (!el) return;
+            const clean = (val || 'Ambil di Toko').trim();
+            const exists = Array.from(el.options).some(opt => opt.value === clean);
+            if (!exists && clean) {
+                const opt = document.createElement('option');
+                opt.value = clean;
+                opt.textContent = clean;
+                el.appendChild(opt);
+            }
+            el.value = clean;
+            updateReceiptHeader();
+        }
 
         async function imporKontakWA() {
             if ('contacts' in navigator && 'ContactsManager' in window) {
@@ -1171,6 +1208,8 @@
             document.getElementById('previewWA').innerText = document.getElementById('inputPhone').value.trim() || '';
             document.getElementById('previewTgl').innerText = document.getElementById('inputDate').value.trim() || '';
             document.getElementById('previewInvoiceNo').innerText = getActiveInvoiceId();
+            const previewDelivery = document.getElementById('previewDeliveryMethod');
+            if (previewDelivery) previewDelivery.innerText = getDeliveryMethod();
         }
 
         function renderReceipt() {
@@ -1344,6 +1383,7 @@
             document.getElementById('searchProduct').value = '';
             document.getElementById('inputDPAmount').value = '';
             setPaymentMode('LUNAS');
+            setDeliveryMethod('Ambil di Toko');
             searchQuery = '';
             currentCategory = 'Semua';
 
@@ -1436,6 +1476,7 @@
                         paymentStatus: paySummary.status,
                         paidAmount: paySummary.paidAmount,
                         remainingAmount: paySummary.remainingAmount,
+                        deliveryMethod: getDeliveryMethod(),
                         updatedAt: new Date().toISOString()
                     };
                     persistSalesHistory();
@@ -1463,7 +1504,8 @@
                 total,
                 paymentStatus: paySummary.status,
                 paidAmount: paySummary.paidAmount,
-                remainingAmount: paySummary.remainingAmount
+                remainingAmount: paySummary.remainingAmount,
+                deliveryMethod: getDeliveryMethod(),
             };
 
             salesHistory.unshift(newRecord);
@@ -1765,6 +1807,7 @@
                 document.getElementById('inputDPAmount').value = '';
                 setPaymentMode('LUNAS');
             }
+            setDeliveryMethod(tx.deliveryMethod || 'Ambil di Toko');
 
             activeLoadedInvoiceId = tx.id;
             lastSavedSignature = buildCurrentCartSignature();
